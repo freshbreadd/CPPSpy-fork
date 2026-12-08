@@ -636,7 +636,27 @@ public sealed class BodyEmitter
             return;
         }
         if (expected.Kind == CsKind.Int && expected.Name == "char" && expression is Const charConstant) { _sb.Write("'" + Constants.EscapeString(((char)charConstant.Value).ToString()).Replace("\"", "\\\"") + "'"); return; }
+        if (expected.IsInteger && expression is Const integerConstant)
+        {
+            WriteIntegerConstant(integerConstant, expected);
+            return;
+        }
         WriteExpr(expression, 2);
+    }
+
+    private void WriteIntegerConstant(Const constant, CsType type)
+    {
+        ulong bits = (ulong)constant.Value & Simplify.MaskOf(type.Bits);
+        if (type.Signed)
+        {
+            long value = Simplify.SignExtend((long)bits, type.Bits);
+            _sb.Write(value.ToString(CultureInfo.InvariantCulture));
+            if (type.Bits == 64) _sb.Write("L");
+            return;
+        }
+
+        _sb.Write(bits.ToString(CultureInfo.InvariantCulture));
+        _sb.Write(type.Bits == 64 ? "UL" : type.Bits == 32 ? "U" : "");
     }
 
     private object ConvertToUnderlying(TypeRef enumType, long value) => value;
@@ -681,6 +701,7 @@ public sealed class BodyEmitter
     private void WriteExpr(Expr expression, int minPrec)
     {
         DecompileBudget.Check();
+        expression = Simplify.Fold(expression);
         int precedence = Prec(expression);
         bool paren = precedence < minPrec;
         if (paren) _sb.Write("(");

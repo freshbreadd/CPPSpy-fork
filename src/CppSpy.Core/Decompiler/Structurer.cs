@@ -526,19 +526,102 @@ public sealed class Structurer
 
     private void RemoveUnusedLabels(List<Node> nodes)
     {
+        RemoveFallthroughGotos(nodes);
+        _labelsUsed.Clear();
+        CollectGotoTargets(nodes);
+        RemoveUnusedLabelsCore(nodes);
+    }
+
+    private static void RemoveFallthroughGotos(List<Node> nodes)
+    {
+        for (int i = 0; i < nodes.Count; i++)
+        {
+            switch (nodes[i])
+            {
+                case GotoNode gotoNode when i + 1 < nodes.Count && nodes[i + 1] is LabelNode labelNode && labelNode.Target == gotoNode.Target:
+                    nodes.RemoveAt(i--);
+                    break;
+                case IfNode ifNode:
+                    RemoveFallthroughGotos(ifNode.Then);
+                    if (ifNode.Else is not null) RemoveFallthroughGotos(ifNode.Else);
+                    break;
+                case WhileNode whileNode: RemoveFallthroughGotos(whileNode.Body); break;
+                case ForEachNode forEachNode: RemoveFallthroughGotos(forEachNode.Body); break;
+                case DoWhileNode doWhileNode: RemoveFallthroughGotos(doWhileNode.Body); break;
+                case ForNode forNode:
+                    RemoveFallthroughGotos(forNode.Init);
+                    RemoveFallthroughGotos(forNode.Step);
+                    RemoveFallthroughGotos(forNode.Body);
+                    break;
+                case TryNode tryNode:
+                    RemoveFallthroughGotos(tryNode.Body);
+                    RemoveFallthroughGotos(tryNode.Handler);
+                    break;
+                case SwitchNode switchNode:
+                    foreach (var switchCase in switchNode.Cases) RemoveFallthroughGotos(switchCase.Body);
+                    if (switchNode.Default is not null) RemoveFallthroughGotos(switchNode.Default);
+                    break;
+            }
+        }
+    }
+
+    private void CollectGotoTargets(List<Node> nodes)
+    {
+        foreach (var node in nodes)
+        {
+            switch (node)
+            {
+                case GotoNode gotoNode: _labelsUsed.Add(gotoNode.Target); break;
+                case IfNode ifNode:
+                    CollectGotoTargets(ifNode.Then);
+                    if (ifNode.Else is not null) CollectGotoTargets(ifNode.Else);
+                    break;
+                case WhileNode whileNode: CollectGotoTargets(whileNode.Body); break;
+                case ForEachNode forEachNode: CollectGotoTargets(forEachNode.Body); break;
+                case DoWhileNode doWhileNode: CollectGotoTargets(doWhileNode.Body); break;
+                case ForNode forNode:
+                    CollectGotoTargets(forNode.Init);
+                    CollectGotoTargets(forNode.Step);
+                    CollectGotoTargets(forNode.Body);
+                    break;
+                case TryNode tryNode:
+                    CollectGotoTargets(tryNode.Body);
+                    CollectGotoTargets(tryNode.Handler);
+                    break;
+                case SwitchNode switchNode:
+                    foreach (var switchCase in switchNode.Cases) CollectGotoTargets(switchCase.Body);
+                    if (switchNode.Default is not null) CollectGotoTargets(switchNode.Default);
+                    break;
+            }
+        }
+    }
+
+    private void RemoveUnusedLabelsCore(List<Node> nodes)
+    {
         for (int i = nodes.Count - 1; i >= 0; i--)
         {
             switch (nodes[i])
             {
                 case LabelNode labelNode when !_labelsUsed.Contains(labelNode.Target): nodes.RemoveAt(i); break;
-                case IfNode ifNode: RemoveUnusedLabels(ifNode.Then); if (ifNode.Else is not null) RemoveUnusedLabels(ifNode.Else); break;
-                case WhileNode whileNode: RemoveUnusedLabels(whileNode.Body); break;
-                case DoWhileNode doWhileNode: RemoveUnusedLabels(doWhileNode.Body); break;
-                case ForNode forNode: RemoveUnusedLabels(forNode.Body); break;
-                case TryNode tryNode: RemoveUnusedLabels(tryNode.Body); RemoveUnusedLabels(tryNode.Handler); break;
+                case IfNode ifNode:
+                    RemoveUnusedLabelsCore(ifNode.Then);
+                    if (ifNode.Else is not null) RemoveUnusedLabelsCore(ifNode.Else);
+                    break;
+                case WhileNode whileNode: RemoveUnusedLabelsCore(whileNode.Body); break;
+                case ForEachNode forEachNode: RemoveUnusedLabelsCore(forEachNode.Body); break;
+                case DoWhileNode doWhileNode: RemoveUnusedLabelsCore(doWhileNode.Body); break;
+                case ForNode forNode:
+                    RemoveUnusedLabelsCore(forNode.Init);
+                    RemoveUnusedLabelsCore(forNode.Step);
+                    RemoveUnusedLabelsCore(forNode.Body);
+                    break;
+                case TryNode tryNode:
+                    RemoveUnusedLabelsCore(tryNode.Body);
+                    RemoveUnusedLabelsCore(tryNode.Handler);
+                    break;
                 case SwitchNode switchNode:
-                    foreach (var switchCase in switchNode.Cases) RemoveUnusedLabels(switchCase.Body);
-                    if (switchNode.Default is not null) RemoveUnusedLabels(switchNode.Default);
+                    foreach (var switchCase in switchNode.Cases) RemoveUnusedLabelsCore(switchCase.Body);
+                    if (switchNode.Default is not null) RemoveUnusedLabelsCore(switchNode.Default);
                     break;
             }
         }

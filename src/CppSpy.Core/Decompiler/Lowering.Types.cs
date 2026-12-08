@@ -49,18 +49,30 @@ public static partial class Il2CppLowering
                     _ => cv.ToBits == 64 ? CsType.Int64 : CsType.Int32,
                 };
             case Load l: return l.IsFloat ? (l.Bytes == 8 ? CsType.Double : CsType.Single) : l.Bytes == 8 ? CsType.Unknown : IntOfSize(l.Bytes, l.Signed);
-            case Trunc t2: { var inner = TypeOf(context, t2.A); if (inner.IsKnown && inner.Bits == t2.Width) return inner; return t2.Width == 32 ? CsType.Int32 : t2.Width == 16 ? CsType.Int16 : t2.Width == 8 ? CsType.UInt8 : CsType.Unknown; }
-            case Ext x: { var inner = TypeOf(context, x.A); return inner.IsKnown ? inner : (x.FromBits <= 32 ? CsType.Int32 : CsType.Int64); }
+            case Trunc t2:
+                {
+                    var inner = TypeOf(context, t2.A);
+                    if (inner.IsKnown && inner.Bits == t2.Width) return inner;
+                    if (inner.IsInteger && t2.Width is 8 or 16 or 32 or 64) return IntOfSize(t2.Width / 8, inner.Signed);
+                    return t2.Width switch { 8 => CsType.UInt8, 16 => CsType.Int16, 32 => CsType.Int32, _ => CsType.Unknown };
+                }
+            case Ext x:
+                {
+                    var inner = TypeOf(context, x.A);
+                    if (inner.Kind == CsKind.Bool) return x.FromBits <= 32 ? CsType.Int32 : CsType.Int64;
+                    return IntOfSize(8, x.Signed);
+                }
             case Bin b:
                 {
                     var ta = TypeOf(context, b.A);
                     var tb = TypeOf(context, b.B);
-                    if (b.Width == 32) return ta.Kind == CsKind.Int && ta.Bits == 32 ? ta : tb.Kind == CsKind.Int && tb.Bits == 32 ? tb : CsType.Int32;
-                    if (ta.IsInteger && ta.Bits == 64) return ta;
-                    if (tb.IsInteger && tb.Bits == 64 && b.Op == BinOp.Add) return tb;
-                    return CsType.Unknown;
+                    if (ta.IsInteger && ta.Bits == b.Width && (b.B is Const || !tb.IsKnown)) return ta;
+                    if (tb.IsInteger && tb.Bits == b.Width && (b.A is Const || !ta.IsKnown)) return tb;
+                    if (ta.IsInteger && tb.IsInteger && ta.Bits == b.Width && tb.Bits == b.Width && ta.Signed == tb.Signed) return ta;
+                    bool signed = b.Op is not (BinOp.UDiv or BinOp.LShr);
+                    return b.Width is 8 or 16 or 32 or 64 ? IntOfSize(b.Width / 8, signed) : CsType.Unknown;
                 }
-            case Un u: return u.Width == 32 ? CsType.Int32 : CsType.Unknown;
+            case Un u: return u.Width is 8 or 16 or 32 or 64 ? IntOfSize(u.Width / 8, true) : CsType.Unknown;
         }
         return CsType.Unknown;
     }

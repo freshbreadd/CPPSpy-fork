@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.4 - 2026-12-08
+
+- C# and C++ expression emission folds redundant width conversions and constant arithmetic before writing expressions, and typed integer literals retain their inferred signedness and width.
+- Control-flow cleanup removes fall-through gotos and labels that no longer have incoming branches.
+
+
 ## 1.0.3 - 2026-12-08
 
 - C++ script views apply the same method size and decompilation time limits as C# views.

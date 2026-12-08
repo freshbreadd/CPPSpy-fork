@@ -34,4 +34,15 @@ public class SimplifyTests
         Expr sum = new Trunc(new Bin(BinOp.Add, Source, new Const(1, 64), 64), 32);
         Assert.Equal(new Bin(BinOp.Add, Source, new Const(1, 64), 32), Simplify.Fold(sum));
     }
+
+    [Fact]
+    public void RedundantWidthConversionAndMultiplicationByOneAreRemoved()
+    {
+        var value = new Var(RegClass.Int, 0) { Bits = 32 };
+        Expr expression = new Trunc(
+            new Bin(BinOp.Mul, new Ext(false, 32, new VarRef(value)), new Const(1, 32), 32),
+            32);
+
+        Assert.Equal(new VarRef(value), Simplify.Fold(expression));
+    }
 }
