@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3 - 2026-12-08
+
+- C++ script views apply the same method size and decompilation time limits as C# views.
+
 ## 1.0.2 - 2026-12-08
 
 - Script export uses all logical CPU cores and has a two-minute budget per script while keeping full method bodies enabled.

@@ -158,11 +158,24 @@ public sealed class MethodDecompiler
         if (method.Address == 0) return false;
         if (IsDelegateBoilerplate(method)) { Stub(builder, "implemented by the runtime (delegate member)"); return true; }
         if (WriteStateMachineHeader(ref method, builder, false)) return true;
+        if (_deadlineTicks != 0)
+        {
+            ulong size = Program.Image.FunctionAt(method.Address)?.Size ?? 0;
+            if (size > (ulong)(_maxBytes > 0 ? _maxBytes : MaxBytesInTypeView)) { Stub(builder, $"method is large ({size:N0} bytes of code); open it on its own to decompile it"); return true; }
+            if (_slow.ContainsKey(method.Index)) { Stub(builder, SlowMessage); return true; }
+            if (OverBudget() && !_cache.Contains(method.Index)) { Stub(builder, "decompilation time budget for this view was used up; open the method on its own"); return true; }
+        }
+
         var cached = Get(method.Index);
         if (cached.Ctx is null || cached.Nodes is null) { Stub(builder, "cannot decompile: " + cached.Error); return true; }
-        try { new BodyEmitter(cached.Ctx, null, builder, cpp: true, renames: Renames.ForMethod(method.Index)).WriteBody(cached.Nodes); }
+        try
+        {
+            var emitter = new BodyEmitter(cached.Ctx, null, builder, cpp: true, renames: Renames.ForMethod(method.Index));
+            WithLimit(() => { emitter.WriteBody(cached.Nodes); return true; });
+        }
         catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or KeyNotFoundException or IndexOutOfRangeException or NullReferenceException or InvalidCastException)
         {
+            if (exception is DecompileTimeoutException) _slow.TryAdd(method.Index, true);
             Stub(builder, "cannot write the body: " + exception.Message);
         }
         return true;
