@@ -48,7 +48,7 @@ public sealed class BodyEmitter
                 case WhileNode whileNode: StripDecls(whileNode.Body); break;
                 case ForEachNode forEachNode: StripDecls(forEachNode.Body); break;
                 case DoWhileNode doWhileNode: StripDecls(doWhileNode.Body); break;
-                case ForNode forNode: StripDecls(forNode.Body); break;
+                case ForNode forNode: StripDecls(forNode.Init); StripDecls(forNode.Step); StripDecls(forNode.Body); break;
                 case SwitchNode switchNode: foreach (var switchCase in switchNode.Cases) StripDecls(switchCase.Body); if (switchNode.Default is not null) StripDecls(switchNode.Default); break;
                 case TryNode tryNode: StripDecls(tryNode.Body); StripDecls(tryNode.Handler); break;
             }

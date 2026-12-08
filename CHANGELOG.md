@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.5 - 2026-12-08
+
+- Structured cleanup and C# declaration stripping now recurse through foreach, do-while, and for-loop bodies, including for-loop initializers and steps.
+- Exception rethrow recognition now visits nested loop bodies and nested try regions.
+
+
 ## 1.0.4 - 2026-12-08
 
 - C# and C++ expression emission folds redundant width conversions and constant arithmetic before writing expressions, and typed integer literals retain their inferred signedness and width.

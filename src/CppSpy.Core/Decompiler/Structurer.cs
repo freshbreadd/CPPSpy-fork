@@ -430,6 +430,20 @@ public sealed class Structurer
                         nodes[i] = new DoWhileNode(whileNode.Body.Take(whileNode.Body.Count - 1).ToList(), Simplify.Fold(new BoolNot(lastNode.Cond)));
                     }
                     break;
+                case ForEachNode forEachNode:
+                    Cleanup(forEachNode.Body);
+                    TrimTrailingContinue(forEachNode.Body);
+                    break;
+                case DoWhileNode doWhileNode:
+                    Cleanup(doWhileNode.Body);
+                    TrimTrailingContinue(doWhileNode.Body);
+                    break;
+                case ForNode forNode:
+                    Cleanup(forNode.Init);
+                    Cleanup(forNode.Step);
+                    Cleanup(forNode.Body);
+                    TrimTrailingContinue(forNode.Body);
+                    break;
                 case SwitchNode switchNode:
                     foreach (var switchCase in switchNode.Cases) Cleanup(switchCase.Body);
                     if (switchNode.Default is not null) Cleanup(switchNode.Default);
@@ -465,6 +479,18 @@ public sealed class Structurer
                     nodes[i] = new RethrowNode();
                     break;
                 case IfNode ifNode: MarkRethrows(ifNode.Then); if (ifNode.Else is not null) MarkRethrows(ifNode.Else); break;
+                case WhileNode whileNode: MarkRethrows(whileNode.Body); break;
+                case ForEachNode forEachNode: MarkRethrows(forEachNode.Body); break;
+                case DoWhileNode doWhileNode: MarkRethrows(doWhileNode.Body); break;
+                case ForNode forNode:
+                    MarkRethrows(forNode.Init);
+                    MarkRethrows(forNode.Step);
+                    MarkRethrows(forNode.Body);
+                    break;
+                case TryNode tryNode:
+                    MarkRethrows(tryNode.Body);
+                    MarkRethrows(tryNode.Handler);
+                    break;
                 case SwitchNode switchNode:
                     foreach (var switchCase in switchNode.Cases) MarkRethrows(switchCase.Body);
                     if (switchNode.Default is not null) MarkRethrows(switchNode.Default);
