@@ -62,8 +62,7 @@ public static class Simplify
             case Pack pairPack when truncate.Width == 64 && pairPack.Lanes.Count == 2: return pairPack;
             case Pack widePack when truncate.Width == 64 && widePack.Lanes.Count > 2: return new Pack(widePack.Lanes.Take(2).ToList());
             case Load { IsFloat: true } floatLoad when floatLoad.Bytes * 8 > truncate.Width: return new Load(floatLoad.Addr, truncate.Width / 8, false, true);
-            case VarRef { Var.Class: RegClass.Float } floatVariable when floatVariable.Var.Bits == truncate.Width: return floatVariable;
-            case VarRef { Var.Class: RegClass.Float } narrowVariable when narrowVariable.Var.Bits < truncate.Width: return narrowVariable;
+            case VarRef variable when variable.Var.Bits != 0 && variable.Var.Bits <= truncate.Width: return variable;
             case Ext extend when truncate.Width <= extend.FromBits: return truncate.Width == extend.A.Bits ? extend.A : new Trunc(extend.A, truncate.Width);
             case Ext exactExtend when truncate.Width == 32 && exactExtend.FromBits == 32 && exactExtend.A.Bits == 32: return exactExtend.A;
             case Bin { Op: BinOp.Add or BinOp.Sub or BinOp.Mul or BinOp.And or BinOp.Or or BinOp.Xor } widerBinary when widerBinary.Width > truncate.Width:

@@ -2,7 +2,7 @@
 
 ## 1.0.6 - 2026-12-08
 
-- Simplification removes sign or zero extensions when the surrounding integer operation is already limited to the extension's source width.
+- Simplification removes sign or zero extensions when the surrounding integer operation is already limited to the extension's source width, and removes truncations that do not reduce a variable's known width.
 
 
 ## 1.0.5 - 2026-12-08
