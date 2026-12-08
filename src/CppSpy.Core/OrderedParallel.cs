@@ -9,7 +9,7 @@ internal static class OrderedParallel
     public static void Run<TLocal, TResult>(int count, Func<TLocal> createLocal, Func<TLocal, int, TResult> make, Action<int, TResult> use, CancellationToken cancellationToken = default)
     {
         using var locals = new ThreadLocal<TLocal>(createLocal);
-        var options = new ParallelOptions { CancellationToken = cancellationToken, MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 1) };
+        var options = new ParallelOptions { CancellationToken = cancellationToken, MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount) };
         for (int start = 0; start < count; start += BatchSize)
         {
             int first = start;

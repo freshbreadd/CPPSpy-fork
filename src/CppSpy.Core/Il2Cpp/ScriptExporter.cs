@@ -45,7 +45,7 @@ public static class ScriptExporter
             {
                 int typeDef = typeDefs[i];
                 string baseName = baseNames[i];
-                writers.Decompiler.BeginDocument(TimeSpan.FromMinutes(10), maxBytes: 256 * 1024, ct);
+                writers.Decompiler.BeginDocument(TimeSpan.FromMinutes(2), maxBytes: 256 * 1024, ct);
                 try
                 {
                     var csharpSource = writers.CSharp.WriteType(typeDef);
