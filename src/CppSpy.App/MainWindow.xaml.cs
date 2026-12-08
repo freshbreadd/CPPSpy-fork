@@ -112,7 +112,7 @@ public partial class MainWindow : Window
         if (!_settings.ShowXRefs) { XRefMenu.IsChecked = false; ApplyXRefVisibility(); }
         Loaded += async (_, _) =>
         {
-            ThemeBus.Update(this);
+            ThemeBus.Update();
             bool justUpdated = UpdateChecker.RemoveLeftover();
             OldCopies.CleanExtractionCacheInBackground();
             if (justUpdated) _ = RemoveOldCopiesAfterUpdateAsync();
@@ -125,7 +125,7 @@ public partial class MainWindow : Window
         };
         ContentRendered += (_, _) =>
         {
-            ThemeBus.Update(this);
+            ThemeBus.Update();
             UpdateMaximizeGlyph();
             Glass.Capture(Backdrop, this);
         };
@@ -359,7 +359,7 @@ public partial class MainWindow : Window
             Dispatcher.BeginInvoke(ShowRecoveryNotice, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         RestoreOpenTabs(savedTabs);
         _restoringTabs = false;
-        ThemeBus.Update(this);
+        ThemeBus.Update();
     }
 
     private void OnDismissBanner(object sender, RoutedEventArgs e)
@@ -539,7 +539,7 @@ public partial class MainWindow : Window
         ThemeDark.IsChecked = mode == "Dark";
         Application.Current.ThemeMode = mode == "Light" ? ThemeMode.Light : mode == "Dark" ? ThemeMode.Dark : ThemeMode.System;
 
-        Dispatcher.BeginInvoke(() => ThemeBus.Update(this), DispatcherPriority.ContextIdle);
+        Dispatcher.BeginInvoke(() => ThemeBus.Update(), DispatcherPriority.ContextIdle);
     }
 
     private void OnMinimize(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;

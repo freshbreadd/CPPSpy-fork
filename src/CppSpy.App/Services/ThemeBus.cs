@@ -1,6 +1,6 @@
 using System.Windows;
-using System.Windows.Documents;
 using System.Windows.Media;
+using Microsoft.Win32;
 
 namespace CppSpy.App.Services;
 
@@ -9,11 +9,14 @@ public static class ThemeBus
     public static bool IsDark { get; private set; }
     public static event Action? Changed;
 
-    public static void Update(FrameworkElement probe)
+    public static void Update()
     {
-        var brush = TextElement.GetForeground(probe) as SolidColorBrush;
-        var color = brush?.Color ?? Colors.Black;
-        IsDark = (color.R + color.G + color.B) / 3 > 128;
+        bool systemDark = Registry.GetValue(
+            @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
+            "AppsUseLightTheme",
+            1) is int value && value == 0;
+        IsDark = Application.Current.ThemeMode == ThemeMode.Dark
+            || Application.Current.ThemeMode == ThemeMode.System && systemDark;
         Changed?.Invoke();
     }
 }

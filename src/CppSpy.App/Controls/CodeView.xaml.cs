@@ -36,10 +36,17 @@ public partial class CodeView : UserControl
         Editor.PreviewMouseRightButtonDown += OnPreviewRightDown;
         PreviewKeyUp += (_, e) => { if (e.Key is Key.LeftCtrl or Key.RightCtrl) SetHover(null); };
 
-        ThemeBus.Changed += ApplyTheme;
-        Unloaded += (_, _) => ThemeBus.Changed -= ApplyTheme;
-        Loaded += (_, _) => ApplyTheme();
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
     }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        ThemeBus.Changed += ApplyTheme;
+        ApplyTheme();
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e) => ThemeBus.Changed -= ApplyTheme;
 
     public event Action<CodeRef>? RefActivated;
     public event Action<CodeRef, IReadOnlyList<string>>? VariableRenameRequested;

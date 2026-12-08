@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1 - 2026-12-08
+
+- Script export writes C# and C++ files into separate folders, gives each script its own decompilation budget, and uses an independent decompiler per worker.
+- Script documents use an independent decompiler for their C# and C++ views, and code views resume receiving theme changes after being loaded again.
+- Light and dark code highlighting follows the selected Windows app theme.
+
 ## 1.0.0 - 2026-12-07
 
 - Scan for Anti-Cheat Checks no longer gets stuck near the end. If a method cannot be decompiled within 10 seconds, its machine code is checked for the same signals instead, so no method is skipped. The status bar shows which class is being checked, and Cancel works at once. Before, one very large method could run without end.
