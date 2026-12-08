@@ -101,6 +101,10 @@ public static class Simplify
         int width = binary.Width;
         var (left, right) = (binary.A, binary.B);
 
+        if (left is Ext leftExtend && leftExtend.FromBits == width) left = leftExtend.A;
+        if (right is Ext rightExtend && rightExtend.FromBits == width) right = rightExtend.A;
+
+        if (!left.Equals(binary.A) || !right.Equals(binary.B)) binary = binary with { A = left, B = right };
         if (left is Const leftConstant && right is Const rightConstant) return EvalBin(binary.Op, leftConstant, rightConstant, width);
 
         if (binary.Op == BinOp.Add && width == 64)

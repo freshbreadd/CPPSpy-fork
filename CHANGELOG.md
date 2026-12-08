@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.6 - 2026-12-08
+
+- Simplification removes sign or zero extensions when the surrounding integer operation is already limited to the extension's source width.
+
+
 ## 1.0.5 - 2026-12-08
 
 - Structured cleanup and C# declaration stripping now recurse through foreach, do-while, and for-loop bodies, including for-loop initializers and steps.

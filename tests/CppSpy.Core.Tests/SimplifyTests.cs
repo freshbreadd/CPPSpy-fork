@@ -45,4 +45,14 @@ public class SimplifyTests
 
         Assert.Equal(new VarRef(value), Simplify.Fold(expression));
     }
+
+    [Fact]
+    public void ExtensionIsRetainedWhenOperationUsesTheExtendedWidth()
+    {
+        var value = new Var(RegClass.Int, 0) { Bits = 32 };
+        Expr extension = new Ext(false, 32, new VarRef(value));
+        Expr expression = new Bin(BinOp.Add, extension, new Const(1, 64), 64);
+
+        Assert.Equal(expression, Simplify.Fold(expression));
+    }
 }
