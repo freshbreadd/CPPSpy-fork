@@ -9,7 +9,7 @@ public sealed class Constants
     private readonly Il2CppProgram _p;
     private Dictionary<int, FieldDefault>? _fieldDefaults;
     private Dictionary<int, ParamDefault>? _paramDefaults;
-    private Dictionary<(int Type, long Value), string>? _enumNames;
+    private Dictionary<(int Type, ulong Value), string>? _enumNames;
 
     public Constants(Il2CppProgram program) => _p = program;
 
@@ -176,11 +176,15 @@ public sealed class Constants
         if (value is null) return type.Code is Et.String or Et.Class or Et.Object ? "null" : "default";
         if (type.Code == Et.ValueType && type.TypeDef >= 0 && _p.Types[type.TypeDef].IsEnum)
         {
-            long number = Convert.ToInt64(value, CultureInfo.InvariantCulture);
-            string? member = EnumMember(type.TypeDef, number);
+            byte underlyingCode = UnderlyingCode(type.TypeDef);
+            ulong bits = EnumBits(value);
+            string? member = EnumMember(type.TypeDef, bits);
             string typeName = _p.TypeTable.Name(type);
             if (member is not null) return typeName + "." + member;
-            return number == 0 ? "default" : $"({typeName}){number}";
+            string number = IsSignedEnum(underlyingCode)
+                ? Convert.ToInt64(value, CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture)
+                : Convert.ToUInt64(value, CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture);
+            return number == "0" ? "default" : $"({typeName}){number}";
         }
         return value switch
         {
@@ -205,17 +209,33 @@ public sealed class Constants
             int fieldIndex = definition.FieldStart + i;
             if ((_p.FieldAttributes(fieldIndex) & 0x40) == 0 || _p.FieldDisplayName(fieldIndex) != member) continue;
             if (TryFieldDefault(fieldIndex, out var defaultValue) && Read(under, defaultValue.DataIndex) is { } fieldValue)
-                return Convert.ToInt64(fieldValue, CultureInfo.InvariantCulture);
+                return unchecked((long)EnumBits(fieldValue));
         }
         return null;
     }
 
-    private string? EnumMember(int enumTypeDef, long value)
+    private static bool IsSignedEnum(byte underlyingCode) =>
+        underlyingCode is Et.I1 or Et.I2 or Et.I4 or Et.I8;
+
+    private static ulong EnumBits(object value) => value switch
+    {
+        sbyte number => unchecked((ulong)number),
+        short number => unchecked((ulong)number),
+        int number => unchecked((ulong)number),
+        long number => unchecked((ulong)number),
+        byte number => number,
+        ushort number => number,
+        uint number => number,
+        ulong number => number,
+        _ => throw new InvalidOperationException($"Unsupported enum value type: {value.GetType().FullName}"),
+    };
+
+    private string? EnumMember(int enumTypeDef, ulong value)
     {
         lock (this) return EnumMemberLocked(enumTypeDef, value);
     }
 
-    private string? EnumMemberLocked(int enumTypeDef, long value)
+    private string? EnumMemberLocked(int enumTypeDef, ulong value)
     {
         _enumNames ??= new();
         if (!_enumNames.TryGetValue((enumTypeDef, value), out var name))
@@ -228,7 +248,7 @@ public sealed class Constants
                 int fieldIndex = definition.FieldStart + i;
                 if ((_p.FieldAttributes(fieldIndex) & 0x40) == 0) continue;
                 if (TryFieldDefault(fieldIndex, out var defaultValue) && Read(under, defaultValue.DataIndex) is { } fieldValue &&
-                    Convert.ToInt64(fieldValue, CultureInfo.InvariantCulture) == value)
+                    EnumBits(fieldValue) == value)
                     name = _p.FieldDisplayName(fieldIndex);
             }
             _enumNames[(enumTypeDef, value)] = name!;
