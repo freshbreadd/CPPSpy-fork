@@ -1,18 +1,39 @@
-name: ci
+name: build
 
 on:
   push:
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
-      - run: dotnet build CppSpy.sln -c Release
-      - name: checks
+
+      - name: Run checks
         shell: pwsh
         run: ./scripts/check.ps1
+
+      - name: Build release executable
+        shell: pwsh
+        run: ./scripts/build_release.ps1
+
+      - name: Upload CPPSpy
+        uses: actions/upload-artifact@v4
+        with:
+          name: CPPSpy-win-x64
+          path: |
+            dist/CppSpy.exe
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          compression-level: 0
